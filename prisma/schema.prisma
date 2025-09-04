@@ -6,6 +6,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
 }
 
 datasource db {
@@ -13,27 +14,36 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Student {
-  id            String    @id @default(cuid())
-  clerkUserId   String    @unique // Links to Clerk auth
-  name          String
-  studentId     String    @unique
-  department    String
-  email         String    @unique
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  idRequests    IDRequest[]
+
+
+
+model Resource {
+  id            Int            @id @default(autoincrement())
+  title         String
+  description   String?
+  fileUrl       String
+  fileName      String
+  mimeType      String?
+  sizeBytes     Int?
+  downloadCount Int            @default(0)
+  status        ResourceStatus @default(PENDING)
+  // 👇 store the Clerk user id (string) instead of integer FK
+  uploadedById  String
+  createdAt     DateTime       @default(now())
+  downloads     Download[]
 }
 
-model IDRequest {
-  id            String     @id @default(cuid())
-  student       Student    @relation(fields: [studentId], references: [id])
-  studentId     String
-  receiptImage  String     // URL to uploaded receipt
-  studentImage  String     // URL to uploaded photo
-  status        String     @default("PENDING") // PENDING, APPROVED, REJECTED
-  approvedById  String?    // Admin Clerk user ID
-  remarks       String?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+enum ResourceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Download {
+  id         Int      @id @default(autoincrement())
+  resourceId Int
+  userId     String?
+  createdAt  DateTime @default(now())
+
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
 }
